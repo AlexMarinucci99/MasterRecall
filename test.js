@@ -94,3 +94,24 @@ test('Gemini text, Codex and Claude Code JSONL adapters ignore tool records',()=
   const [b]=M.adapter(JSON.stringify({contents:[{role:'model',parts:[{text:'OK'}]}]}),'example.json','Example');
   assert.equal(b.text,'[model] OK');
 });
+test('cross-source phrases flag reversals within a single project',()=>{
+  const docs=['Usiamo SQLite per archivio.','We chose Postgres for archivio','Abilitare telemetria','Disabilitare telemetria','Il tema è scuro','Tema: scuro','The tema is light'].map((s,i)=>note('Doc '+i,s,'text','Lab'));
+  assert.equal(conflicts(docs).length,3);
+  assert.equal(conflicts([docs[0],{...docs[1],project:'Other'}]).length,0);
+  assert.equal(conflicts([docs[0],note('Doc','Usiamo sqlite per archivio','text','Lab')]).length,0);
+});
+test('search cache follows edits and project reassignment',()=>{
+  const d=note('T','test','text','Office');
+  assert.equal(matches(d,'office'),true);
+  d.project='Studio';d.text='revisione';
+  assert.equal(matches(d,'office'),false);assert.equal(matches(d,'studio revisione'),true);
+});
+test('capture extension has no background pages or persistent host access',()=>{
+  const m=require('./extension/manifest.json');
+  assert.deepEqual(m.permissions,['activeTab','scripting']);
+  assert.ok(!m.host_permissions&&!m.background&&!m.content_scripts);
+  assert.match(m.content_security_policy.extension_pages,/connect-src 'none'/);
+});
+test('related concepts map English city to Italian accented words',()=>{
+  assert.equal(require('./memory').rank([note('T','Città','text','Lab')],'city').length,1);
+});

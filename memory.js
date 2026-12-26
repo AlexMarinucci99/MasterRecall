@@ -17,6 +17,7 @@ const Memory=(()=>{
     'decisione decisioni decision decisions approvato deciso',
     'utente utenti user users pubblico persone',
     'mappa map mappe cartografia',
+    'citta city cities urbano urban',
     'lingua lingue traduzioni traduzione translation languages localizzazione',
     'capacita capacity carico saturazione',
     'database archivio archivi memoria memory storage',

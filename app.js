@@ -32,7 +32,7 @@ function resetSession(){
 function vaultPane(){
   $('root').insertAdjacentHTML('beforeend',`<div class="grid half">
   <section class="panel stack">
-  <div class="row"><h2>Nuova versione cifrata</h2><span class="chip">${docs.length} fonti</span></div>
+  <div class="row"><h2>Nuova versione cifrata</h2><span class="chip">${docs.length} ${L('fonti','sources')}</span></div>
   <p>Include tutte le fonti, la selezione, il budget e l’obiettivo. Ogni salvataggio crea una versione indipendente. Conserva la frase in un posto sicuro. Se la perdi non è recuperabile.</p>
   <label>Frase segreta<input type="password" id="pass" autocomplete="new-password" minlength="12" placeholder="Almeno 12 caratteri"></label>
   <label>Ripeti la frase<input type="password" id="repeat" autocomplete="new-password"></label>
@@ -123,11 +123,11 @@ function graph(){
     return i?[325+217*Math.cos(angle),210+157*Math.sin(angle)]:[325,210];
   });
   const svg=`<svg viewBox="0 0 650 430" aria-label="Mappa delle fonti correlate" role="group">
-    ${positions.slice(1).map(([x,y],i)=>`<path d="M325 210 L${x} ${y}" stroke="#c6b8eb" stroke-width="${1+related[i].score*6}"/>`).join('')}
+    ${positions.slice(1).map(([x,y],i)=>`<path d="M325 210 L${x} ${y}" stroke="var(--line)" stroke-width="${1+related[i].score*6}"/>`).join('')}
     ${nodes.map((d,i)=>`<g role="button" tabindex="0" data-node="${i}" aria-label="${esc(d.title)}" transform="translate(${positions[i].join(' ')})">
-      <title>${esc(d.title)}</title><circle r="${i?18:26}" fill="${i?'#ede7ff':'#6743bc'}" stroke="#6743bc" stroke-width="2"/>
-      <text text-anchor="middle" y="5" font-weight="700" fill="${i?'#38286d':'white'}">${i||'◎'}</text>
-      <text text-anchor="middle" y="43" font-size="13" fill="#38286d">${esc(d.title.length>20?d.title.slice(0,18)+'…':d.title)}</text></g>`).join('')}</svg>`;
+      <title>${esc(d.title)}</title><circle r="${i?18:26}" fill="${i?'var(--line)':'var(--accent)'}" stroke="var(--accent)" stroke-width="2"/>
+      <text text-anchor="middle" y="5" font-weight="700" fill="${i?'var(--ink)':'var(--paper)'}">${i||'◎'}</text>
+      <text text-anchor="middle" y="43" font-size="13" fill="var(--ink)">${esc(d.title.length>20?d.title.slice(0,18)+'…':d.title)}</text></g>`).join('')}</svg>`;
   $('root').insertAdjacentHTML('beforeend',`<div class="grid two"><section class="panel stack">
     <div class="row"><h2>Connessioni</h2><button class="link" id="allDocs">Rimuovi filtri</button></div>
     <p>Seleziona un nodo per portarlo al centro. La vicinanza dipende da termini e concetti condivisi. Il grafico mostra al massimo otto collegamenti.</p>
@@ -187,13 +187,13 @@ function sidebar(){
   const counts=new Map();
   for(const d of docs)counts.set(d.project,(counts.get(d.project)||0)+1);
   return `<aside class="panel stack"><div class="row"><h2>Progetti</h2><span class="chip">${projectNames().length}</span></div>
-  <div class="projects">${['',...projectNames()].map((p,i)=>`<button data-project="${i}" class="${p===project?'chosen':''}"><span>${esc(p||'Tutte le fonti')}</span><small>${p?counts.get(p):docs.length}</small></button>`).join('')}</div>
+  <div class="projects">${['',...projectNames()].map((p,i)=>`<button data-project="${i}" class="${p===project?'chosen':''}"><span>${esc(p||L('Tutte le fonti','All sources'))}</span><small>${p?counts.get(p):docs.length}</small></button>`).join('')}</div>
   <hr><h3>Passaggio di consegne</h3><div id="count"></div>
   <button class="primary" id="go">Prepara handoff →</button><button class="link" id="clearSelection">Deseleziona tutto</button></aside>`;
 }
 function updateCount(){
-  $('count').innerHTML=`<p>${selected.size} fonti selezionate in ${new Set([...selected].map(d=>d.project)).size} progetti</p><small>La selezione resta attiva anche cambiando filtro.</small>`;
-  $('go').disabled=!selected.size;
+  $('count').innerHTML=`<p>${selected.size} ${L('fonti selezionate in','sources selected across')} ${new Set([...selected].map(d=>d.project)).size} ${L('progetti','projects')}</p><small>La selezione resta attiva anche cambiando filtro.</small>`;
+  $('go').disabled=!selected.size;translateUI($('count'));
 }
 function list(){
   const found=filtered(),batch=found.slice(0,limit);
@@ -205,30 +205,31 @@ function list(){
       [...sig.decisions.map(x=>['Decisione',x]),...sig.tasks.map(x=>['Attività',x])].map(([k,x])=>`<p><span class="${k==='Decisione'?'tag':'chip'}">${k}</span> ${esc(x.slice(0,500))}</p>`).join('')||'<small>Nessuna frase riconosciuta.</small>';
     return `<article class="entry"><input type="checkbox" aria-label="Includi ${esc(d.title)}" data-index="${i}" ${selected.has(d)?'checked':''}><div><div class="row">${badge(d)}</div><button data-read="${i}" class="title">${esc(d.title)} ↗</button>${excerpt}</div></article>`;
   }).join('');
-  $('results').innerHTML=`<div class="row"><small>${found.length} fonti trovate</small><button class="link" id="all">Seleziona risultati</button></div>${conflictsHTML}${html||'<div class="note">Nessun risultato. Puoi importare un file o aggiungere una nota.</div>'}${found.length>limit?'<button id="next">Mostra altre fonti</button>':''}`;
+  $('results').innerHTML=`<div class="row"><small>${found.length} ${L('fonti trovate','sources found')}</small><button class="link" id="all">Seleziona risultati</button></div>${conflictsHTML}${html||'<div class="note">Nessun risultato. Puoi importare un file o aggiungere una nota.</div>'}${found.length>limit?'<button id="next">Mostra altre fonti</button>':''}`;
   document.querySelectorAll('[data-read]').forEach(b=>b.onclick=()=>openDoc(batch[+b.dataset.read]));
   document.querySelectorAll('[data-index]').forEach(b=>b.onchange=()=>{const d=batch[+b.dataset.index];changedSelection();b.checked?selected.add(d):selected.delete(d);updateCount()});
   $('all').onclick=()=>{changedSelection();found.forEach(d=>selected.add(d));list()};
   if($('next'))$('next').onclick=()=>{limit+=40;list()};
-  updateCount();
+  updateCount();translateUI($('results'));
 }
 function handoff(){
   $('root').insertAdjacentHTML('beforeend',`<div class="grid composer">
   <aside class="panel stack"><h2>Componi il contesto</h2>
-  <label>Obiettivo per il prossimo agente<textarea id="focus" rows="3" maxlength="500" placeholder="Quale lavoro deve riprendere?">${esc(focus)}</textarea></label>
+  <label>Obiettivo per il prossimo agente<textarea id="focus" rows="3" maxlength="500" placeholder="${L('Quale lavoro deve riprendere?','What should the next agent work on?')}" >${esc(focus)}</textarea></label>
   <label>Formato<select id="mode"><option value="summary">Decisioni, attività ed estratti</option><option value="goal">Passaggi pertinenti all’obiettivo</option><option value="full">Testo delle fonti</option></select></label>
   <label>Limite di caratteri<select id="budget">${options(['2000','8000','16000','64000','250000'],String(budget))}</select></label>
   <label class="actions"><input id="mask" type="checkbox" ${mask?'checked':''}>Oscura email e alcune chiavi</label>
   <p>Filtro parziale. Controlla il testo prima di condividerlo. I limiti si applicano anche al testo delle fonti.</p><hr>
   <h3>Fonti in ordine di selezione</h3><div class="selected">${[...selected].map((d,i)=>`<button data-remove="${i}" class="link">× &nbsp; ${esc(d.project+' / '+d.title)}</button>`).join('')}</div><button id="back">← Modifica selezione</button></aside>
-  <section class="panel stack"><div class="row"><h2>Anteprima Markdown</h2><span id="size" class="chip"></span></div><div class="note" id="stats"></div><textarea rows="19" id="preview" aria-label="Anteprima Markdown" readonly></textarea><details class="note"><summary>Verifica la migrazione</summary><div id="coverage"></div></details><div class="actions"><button id="download" class="primary">↓ Scarica .md</button><button id="copy">Copia testo</button></div></section></div>`);
+  <section class="panel stack"><div class="row"><h2>Anteprima Markdown</h2><span id="size" class="chip"></span></div><div class="note" id="stats"></div><textarea rows="19" id="preview" aria-label="Anteprima Markdown" readonly></textarea><details class="note"><summary>Verifica la migrazione</summary><div id="coverage"></div></details><div class="actions"><button id="download" class="primary">↓ Scarica .md</button><button id="exact">Token</button><button id="copy">Copia testo</button></div></section></div>`);
   const alerts=conflicts([...selected]).length;
   const refresh=()=>{
     const r=Memory.prepare([...selected],budget,focus,mode,mask);
     const audit=Memory.coverage([...selected],r.text,mask);
     $('coverage').innerHTML=`<p>${audit.all-audit.missing.length} di ${audit.all} frasi candidate conservate integralmente. Verifica le altre prima dell’uso.</p>${audit.missing.slice(0,15).map(l=>`<p>• ${esc(l.slice(0,220))}</p>`).join('')}`;
-    $('preview').value=r.text;$('size').textContent=r.text.length+' caratteri · ≈ '+Math.ceil(r.text.length/4)+' token';
+    $('preview').value=r.text;$('size').textContent=r.text.length+L(' caratteri · ≈ ',' characters · ≈ ')+Math.ceil(r.text.length/4)+' token';
     $('stats').textContent=selected.size?`${r.included} fonti incluse, di cui ${r.partial} parziali. ${r.skipped} escluse per spazio. La stima dei token è indicativa. ${alerts?alerts+' scelte divergenti da controllare.':''}`:'Seleziona almeno una fonte in Archivio.';
+    if(en)$('stats').textContent=selected.size?`${r.included} sources included, ${r.partial} partial, ${r.skipped} omitted. Estimated tokens. Potential conflicts: ${alerts}.`:'Select at least one source in Library.';
     $('copy').disabled=$('download').disabled=!r.included;
   };
   $('mode').value=mode;$('mode').onchange=e=>{changedSelection();mode=e.target.value;refresh()};
@@ -245,12 +246,14 @@ function handoff(){
   $('back').onclick=()=>{page=0;render()};
   document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{changedSelection();selected.delete([...selected][+b.dataset.remove]);render()});
   $('download').onclick=()=>save('MasterRecall-handoff.md',$('preview').value);
+  $('exact').onclick=()=>servicePane('tokens');
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('preview').value);tell('Handoff copiato')}catch{$('preview').select();tell('Premi Ctrl+C per copiare il testo selezionato')}};
   refresh();
 }
-function render(){
+function render(){draw();translateUI($('root'))}
+function draw(){
   if(!$('box').open)$('box').innerHTML='';
-  tabs(names,page,i=>{page=i;render()});
+  tabs(en?['Library','Decisions & tasks','Handoff','Map','Vault']:names,page,i=>{page=i;render()});
   $('root').innerHTML=`<div class="head"><div><h1>${['Memoria dei progetti','Decisioni e attività','Passaggio di consegne','Mappa delle conoscenze','Cassaforte locale'][page]}</h1><p>${sample?'Esempi sintetici · La prima importazione o modifica sostituisce la demo.':(dirty?'Modifiche da salvare · Usa Cassaforte per una copia cifrata.':'Sessione in memoria · Nessun salvataggio automatico.')}</p></div>
   <div class="actions"><button id="backup">↓ Backup JSON</button><button id="note">＋ Nota</button><button class="link" id="clear">Svuota</button></div></div>`;
   $('backup').onclick=()=>modalBackup();
@@ -261,8 +264,8 @@ function render(){
   if(page===4){vaultPane();return}
   $('root').insertAdjacentHTML('beforeend',`<div class="grid library">${sidebar()}<section class="panel">
   <div class="row"><label class="actions" style="margin-bottom:10px"><input id="semantic" type="checkbox" ${semantic?'checked':''}>Cerca anche concetti affini</label><small>${semantic?'Punteggio per termini e sinonimi IT/EN':'Tutte le parole'}</small></div>
-  <input id="search" type="search" aria-label="Cerca nelle fonti" placeholder="Cerca nel testo, nel titolo o nel progetto…" value="${esc(query)}">
-  ${page===1?'<p class="note">Frasi candidate riconosciute con parole chiave in italiano e inglese. Per confrontare valori diversi nello stesso progetto usa «Decisione: chiave = valore».</p>':''}
+  <input id="search" type="search" aria-label="Cerca nelle fonti" placeholder="${L('Cerca nel testo, nel titolo o nel progetto…','Search text, title or project…')}" value="${esc(query)}">
+  ${page===1?'<p class="note">Frasi candidate riconosciute con parole chiave in italiano e inglese. I conflitti sono ipotesi da verificare. Per un confronto esplicito usa «Decisione: chiave = valore».</p>':''}
   <div id="results"></div></section></div>`);
   const ps=['',...projectNames()];
   document.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>{project=ps[+b.dataset.project];limit=40;render()});
@@ -320,8 +323,10 @@ $('files').onchange=async e=>{
     tell((next.length-prev.length)+' fonti aggiunte · '+(prev.length+extra.length-next.length)+' duplicati ignorati');
   }catch(err){status.textContent='Importazione annullata. '+err.message;btn.disabled=false}
 };
-$('guide').onclick=()=>modal('Usare MasterRecall',`<h3>1 · Raccogli</h3><p>Importa testi, conversazioni o un backup. Nei JSON ChatGPT si segue il ramo attivo se presente. Allegati, immagini, messaggi di sistema e strumenti non vengono importati.</p>
+$('guide').onclick=()=>modal('Usare MasterRecall',`<h3>1 · Raccogli</h3><p>Per salvare una pagina come Markdown puoi usare l’estensione opzionale nella cartella extension del progetto. Importa testi, conversazioni o un backup. Nei JSON ChatGPT si segue il ramo attivo se presente. Allegati, immagini, messaggi di sistema e strumenti non vengono importati.</p>
 <h3>2 · Verifica</h3><p>Controlla i suggerimenti per decisioni e attività. Apri il titolo di una fonte per leggerla, modificarla o spostarla in un altro progetto.</p>
 <h3>3 · Trasferisci</h3><p>Seleziona soltanto le fonti da condividere. Rileggi l’anteprima e verifica eventuali tagli. Il conteggio approssima un token ogni quattro caratteri.</p>
 <h3>4 · Conserva</h3><p>Il backup JSON è in chiaro e comprende tutte le fonti. Usa Cassaforte per salvare versioni cifrate nel browser o in file .mrv. Mappa mostra i collegamenti basati sui termini in comune. La sessione termina chiudendo o ricaricando la pagina. Nessun salvataggio automatico.</p>`);
-render();
+boot();render();
+
+function modelContext(){return Memory.prepare([...selected],budget,focus,mode,mask).text}

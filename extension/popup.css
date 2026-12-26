@@ -1,0 +1,2 @@
+body{width:350px;margin:17px;font:14px/1.5 system-ui;color:#17231f;background:#fcfcfa}
+h1{font-size:19px;color:#5342a5}button,textarea{font:inherit;border:1px solid #dce2df;border-radius:6px;padding:8px;background:inherit;color:inherit}button{cursor:pointer}textarea{width:100%;box-sizing:border-box;margin-bottom:12px}#save{background:#5342a5;color:#fcfcfa}button:disabled{opacity:.5}

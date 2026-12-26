@@ -25,7 +25,7 @@ function setup(){
 }
 test('navigation, demo and help',()=>{
   const run=setup();
-  for(let page=0;page<(demand?4:5);page++){
+  for(let page=0;page<(demand?8:5);page++){
     const html=run('page='+page+';render();$("root").innerHTML');
     assert.match(html,/<h1>/);assert.doesNotMatch(html,/NaN|undefined|Infinity/);
   }
@@ -62,4 +62,9 @@ test('all scripts and styles match the displayed release',()=>{
     assert.equal(asset.split('?v=')[1],version);
     assert.ok(read(asset.split('?')[0]).length);
   }
+});
+test('model context only contains selected handoff and applies redaction',()=>{
+  const run=setup();
+  const body=run("docs=[note('Title','test@example.org','test','Lab'),note('Hidden','PRIVATE','test','Lab')];selected=new Set([docs[0]]);mode='full';modelContext()");
+  assert.match(body,/\[email\]/);assert.doesNotMatch(body,/PRIVATE|test@example/);
 });

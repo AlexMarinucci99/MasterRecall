@@ -9,7 +9,7 @@ function modal(title,content){
   $('box').innerHTML=`<div class="row"><h2>${esc(title)}</h2><button id="close" aria-label="Chiudi">✕</button></div>${content}`;
   $('close').onclick=()=>$('box').close();
   if(!$('box').open)$('box').showModal();
-  $('box').scrollTop=0;
+  $('box').scrollTop=0;translateUI($('box'));
 }
 let timeout;
 function tell(message){
@@ -17,8 +17,11 @@ function tell(message){
   timeout=setTimeout(()=>$('notice').hidden=true,5000);
 }
 function tabs(labels,current,callback){
-  $('tabs').innerHTML=labels.map((s,i)=>`<button class="${current===i?'active':''}" aria-pressed="${current===i}">${s}</button>`).join('');
-  $('tabs').children[current]?.scrollIntoView?.({inline:'nearest',block:'nearest'});
+  $('tabs').innerHTML=labels.map((s,i)=>`<button class="${current===i?'active':''}" aria-pressed="${current===i}">${symbol('library check send map vault'.split(' ')[i])}${s}</button>`).join('');
+  const active=$('tabs').children[current];
+  if(active&&$('tabs').scrollWidth>$('tabs').clientWidth){
+    $('tabs').scrollLeft+=active.getBoundingClientRect().left-$('tabs').getBoundingClientRect().left-10;
+  }
   [...$('tabs').children].forEach((b,i)=>b.onclick=()=>callback(i));
 }
 const options=(values,current)=>values.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('');

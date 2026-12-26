@@ -56,8 +56,13 @@ function merge(docs,extra){
   return out;
 }
 const normalize=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+const searchCache=new WeakMap();
 function matches(doc,query){
-  const hay=normalize([doc.project,doc.title,doc.text,doc.source].join(' '));
+  let prior=searchCache.get(doc);
+  if(!prior||prior.text!==doc.text||prior.title!==doc.title||prior.project!==doc.project||prior.source!==doc.source){
+    prior={...doc,hay:normalize([doc.project,doc.title,doc.text,doc.source].join(' '))};searchCache.set(doc,prior);
+  }
+  const hay=prior.hay;
   return normalize(query).trim().split(/\s+/).every(word=>hay.includes(word));
 }
 function signals(text){
@@ -107,12 +112,24 @@ function conflicts(docs){
   const values=new Map();
   for(const d of docs){
     for(const line of d.text.split('\n')){
-      const m=line.match(/^(?:\[(?:user|human|model|assistant)\]\s*)?(?:decisione|decision)\s*:\s*([^=]{1,80})=(.{1,350})$/i);
+      const t=line.trim().replace(/^(?:[-*]\s+)?(?:\[(?:user|human|model|assistant)\]\s*)?/i,'');
+      if(t.length>500)continue;
+      let m=t.match(/^(?:decisione|decision|scelta|choice)\s*:\s*([^=:]{1,80})[=:](.{1,350})$/i);
+      if(!m){const choice=t.match(/^(?:abbiamo scelto|we chose|usiamo|we use)\s+(.{1,100}?)\s+(?:per|for)\s+(.{1,80})$/i);
+        if(choice)m=[t,choice[2],choice[1]];
+      }
+      if(!m)m=t.match(/^(?:il |la |the )?(.{1,80}?)\s+(?:è|sarà|is|will be|=)\s+(.{1,100})$/i);
+      if(!m){
+        const change=t.match(/^(abilitare|disabilitare|enable|disable|attivare|disattivare)\s+(.{1,80})$/i);
+        if(change)m=[t,change[2],/^(dis)/i.test(change[1])?'OFF':'ON'];
+      }
       if(!m||!m[1].trim()||!m[2].trim())continue;
-      const key=JSON.stringify([d.project,normalize(m[1].trim())]);
-      if(!values.has(key))values.set(key,{project:d.project,key:m[1].trim(),choices:new Map()});
-      const group=values.get(key);
-      group.choices.set(m[2].trim(),d.title);
+      const label=m[1].trim().replace(/[.!]$/,'');
+      const key=JSON.stringify([d.project,normalize(label)]);
+      if(!values.has(key))values.set(key,{project:d.project,key:label,choices:new Map(),seen:new Set()});
+      const group=values.get(key),choice=m[2].trim().replace(/[.!]$/,'');
+      const norm=normalize(choice).replace(/\s+/g,' ');
+      if(!group.seen.has(norm)){group.seen.add(norm);group.choices.set(choice,d.title)}
     }
   }
   return [...values.values()].filter(g=>g.choices.size>1);
