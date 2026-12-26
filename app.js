@@ -192,20 +192,21 @@ function sidebar(){
   <button class="primary" id="go">Prepara handoff →</button><button class="link" id="clearSelection">Deseleziona tutto</button></aside>`;
 }
 function updateCount(){
-  $('count').innerHTML=`<p>${selected.size} ${L('fonti selezionate in','sources selected across')} ${new Set([...selected].map(d=>d.project)).size} ${L('progetti','projects')}</p><small>La selezione resta attiva anche cambiando filtro.</small>`;
+  const n=new Set([...selected].map(d=>d.project)).size;
+  $('count').innerHTML=`<p>${selected.size} ${selected.size===1?L('fonte','source'):L('fonti','sources')} · ${n} ${n===1?L('progetto','project'):L('progetti','projects')}</p><small>La selezione resta attiva anche cambiando filtro.</small>`;
   $('go').disabled=!selected.size;translateUI($('count'));
 }
 function list(){
   const found=filtered(),batch=found.slice(0,limit);
   const warnings=page===1?conflicts(found):[];
-  const conflictsHTML=warnings.length?`<details open class="note"><summary>${warnings.length} scelte divergenti nelle fonti filtrate</summary>${warnings.slice(0,40).map(w=>`<p><b>${esc(w.project)} · ${esc(w.key)}</b><br>${[...w.choices].slice(0,10).map(([value,title])=>esc(value)+' — '+esc(title)).join('<br>')}</p>`).join('')}</details>`:'';
+  const conflictsHTML=warnings.length?`<details open class="note"><summary>${L('Possibili conflitti nelle fonti filtrate','Potential conflicts within filters')} · ${warnings.length}</summary>${warnings.slice(0,40).map(w=>`<p><b>${esc(w.project)} · ${esc(w.key)}</b><br>${[...w.choices].slice(0,10).map(([value,title])=>esc(value)+' — '+esc(title)).join('<br>')}</p>`).join('')}</details>`:'';
   const html=batch.map((d,i)=>{
     const sig=page===1?signals(d.text):null;
     const excerpt=page===0?`<p class="excerpt">${esc(d.text.slice(0,220))}</p>`:
       [...sig.decisions.map(x=>['Decisione',x]),...sig.tasks.map(x=>['Attività',x])].map(([k,x])=>`<p><span class="${k==='Decisione'?'tag':'chip'}">${k}</span> ${esc(x.slice(0,500))}</p>`).join('')||'<small>Nessuna frase riconosciuta.</small>';
     return `<article class="entry"><input type="checkbox" aria-label="Includi ${esc(d.title)}" data-index="${i}" ${selected.has(d)?'checked':''}><div><div class="row">${badge(d)}</div><button data-read="${i}" class="title">${esc(d.title)} ↗</button>${excerpt}</div></article>`;
   }).join('');
-  $('results').innerHTML=`<div class="row"><small>${found.length} ${L('fonti trovate','sources found')}</small><button class="link" id="all">Seleziona risultati</button></div>${conflictsHTML}${html||'<div class="note">Nessun risultato. Puoi importare un file o aggiungere una nota.</div>'}${found.length>limit?'<button id="next">Mostra altre fonti</button>':''}`;
+  $('results').innerHTML=`<div class="row"><small>${found.length} ${found.length===1?L('fonte trovata','source found'):L('fonti trovate','sources found')}</small><button class="link" id="all">Seleziona risultati</button></div>${conflictsHTML}${html||'<div class="note">Nessun risultato. Puoi importare un file o aggiungere una nota.</div>'}${found.length>limit?'<button id="next">Mostra altre fonti</button>':''}`;
   document.querySelectorAll('[data-read]').forEach(b=>b.onclick=()=>openDoc(batch[+b.dataset.read]));
   document.querySelectorAll('[data-index]').forEach(b=>b.onchange=()=>{const d=batch[+b.dataset.index];changedSelection();b.checked?selected.add(d):selected.delete(d);updateCount()});
   $('all').onclick=()=>{changedSelection();found.forEach(d=>selected.add(d));list()};
@@ -228,7 +229,7 @@ function handoff(){
     const audit=Memory.coverage([...selected],r.text,mask);
     $('coverage').innerHTML=`<p>${audit.all-audit.missing.length} di ${audit.all} frasi candidate conservate integralmente. Verifica le altre prima dell’uso.</p>${audit.missing.slice(0,15).map(l=>`<p>• ${esc(l.slice(0,220))}</p>`).join('')}`;
     $('preview').value=r.text;$('size').textContent=r.text.length+L(' caratteri · ≈ ',' characters · ≈ ')+Math.ceil(r.text.length/4)+' token';
-    $('stats').textContent=selected.size?`${r.included} fonti incluse, di cui ${r.partial} parziali. ${r.skipped} escluse per spazio. La stima dei token è indicativa. ${alerts?alerts+' scelte divergenti da controllare.':''}`:'Seleziona almeno una fonte in Archivio.';
+    $('stats').textContent=selected.size?`Fonti incluse ${r.included} · parziali ${r.partial} · escluse ${r.skipped}. La stima dei token è indicativa. ${alerts?'Possibili conflitti da controllare · '+alerts:''}`:'Seleziona almeno una fonte in Archivio.';
     if(en)$('stats').textContent=selected.size?`${r.included} sources included, ${r.partial} partial, ${r.skipped} omitted. Estimated tokens. Potential conflicts: ${alerts}.`:'Select at least one source in Library.';
     $('copy').disabled=$('download').disabled=!r.included;
   };

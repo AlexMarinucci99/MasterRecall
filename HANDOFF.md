@@ -1,4 +1,4 @@
-# MasterRecall · 0.3.0 · Passaggio tecnico
+# MasterRecall · 0.3.1 · Passaggio tecnico
 
 Applicazione statica senza build, pubblicata dalla radice di main. Licenza MIT. Sorgenti e soli esempi sintetici. Il README descrive installazione, formato e limiti.
 

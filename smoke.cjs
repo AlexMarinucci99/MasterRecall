@@ -68,3 +68,29 @@ test('model context only contains selected handoff and applies redaction',()=>{
   const body=run("docs=[note('Title','test@example.org','test','Lab'),note('Hidden','PRIVATE','test','Lab')];selected=new Set([docs[0]]);mode='full';modelContext()");
   assert.match(body,/\[email\]/);assert.doesNotMatch(body,/PRIVATE|test@example/);
 });
+test('selection count distinguishes one project from many',()=>{
+  const run=setup();
+  assert.match(run('$("count").innerHTML'),/3 fonti · 1 progetto/);
+  assert.match(run('selected.add(docs[3]);updateCount();$("count").innerHTML'),/4 fonti · 2 progetti/);
+});
+test('offline cache serves versioned assets and avoids user data, API and neighboring sites',async()=>{
+  const scope='https://example.org/project/',events={},urls=new Set();
+  const self={registration:{scope},clients:{claim(){}},addEventListener:(name,fn)=>events[name]=fn};
+  const cache={addAll:async list=>{
+    for(const r of list){const file=r.url.slice(scope.length).split('?')[0];assert.ok(read(file).length);urls.add(r.url)}
+  },match:async r=>urls.has(r.url||r)?'cached':null};
+  const caches={open:async()=>cache,keys:async()=>['foreign'],delete:()=>assert.fail()};
+  const ctx=vm.createContext({self,caches,Request,Response,URL,fetch(){throw Error('offline')}});
+  vm.runInContext(read('sw.js'),ctx);
+  let wait;
+  for(const name of ['install','activate']){events[name]({waitUntil(p){wait=p}});await wait}
+  const check=async(url,mode,method='GET')=>{
+    let response;events.fetch({request:{url,mode,method},respondWith(p){response=p}});return response;
+  };
+  assert.equal(await check(scope+'?launch','navigate'),'cached');
+  for(const [,asset] of read('index.html').matchAll(/(?:src|href)="([^"]+)"/g))assert.equal(await check(scope+asset,'cors'),'cached');
+  for(const asset of JSON.parse(read('manifest.webmanifest')).icons)assert.equal(await check(scope+asset.src,'cors'),'cached');
+  assert.equal(await check(scope+'api/push','cors','POST'),undefined);
+  assert.equal(await check(scope+'notes.json','cors'),undefined);
+  assert.equal(await check('https://example.org/other/','navigate'),undefined);
+});

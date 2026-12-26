@@ -34,7 +34,7 @@ def matches(text, query, limit=5):
 def request(method, params, text):
     if method == 'initialize':
         return dict(protocolVersion='2025-06-18', capabilities={'tools': {},'resources': {}},
-                    serverInfo={'name': 'masterrecall', 'version': '0.3.0'})
+                    serverInfo={'name': 'masterrecall', 'version': '0.3.1'})
     if method == 'ping':
         return {}
     resource = {'uri':'masterrecall://selected/handoff', 'mimeType':'text/markdown'}

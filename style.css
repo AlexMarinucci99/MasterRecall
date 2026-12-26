@@ -166,3 +166,8 @@ dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%}
 dialog pre:empty{display:none}
 button svg{vertical-align:middle}
 @media(max-width:390px){.brand{font-size:15px}.logo{width:24px;height:24px}.bar{padding-inline:10px}}
+
+@media screen and (max-width:940px){
+  nav,.projects{scrollbar-width:none}
+  nav::-webkit-scrollbar,.projects::-webkit-scrollbar{display:none}
+}

@@ -1,13 +1,13 @@
 # MasterRecall
 
-**Local project memory · IT/EN controls · MIT · v0.3.0**
+**Local project memory · IT/EN controls · MIT · v0.3.1**
 
 [Apri MasterRecall](https://alexmarinucci99.github.io/MasterRecall/) · [Scarica i sorgenti](https://github.com/AlexMarinucci99/MasterRecall/archive/refs/heads/main.zip)
 
 Open `index.html` in a modern browser. Import supported text exports, curate your sources and produce a Markdown handoff for another assistant. No server, extensions, accounts, API keys or build tools. Use Cassaforte to save an encrypted snapshot before closing.
 
 
-## Versione 0.3.0
+## Versione 0.3.1
 
 Su GitHub Pages apri il sito online e attendi il primo caricamento completo. Dal menu del browser puoi installarlo se supportato. Chiudi le vecchie schede per attivare gli aggiornamenti. La cache include solo i file statici dell'app. L'uso offline dipende dalla disponibilità della cache e dal browser. Dal menu **•••** puoi cambiare tema e lingua. Navigazione e comandi principali sono disponibili in italiano e inglese. Alcuni testi tecnici, esportazioni, guide e avvisi rimangono in italiano.
 
