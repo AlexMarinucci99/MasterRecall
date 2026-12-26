@@ -1,0 +1,13 @@
+# Never commit real exports or local notes
+.env*
+.DS_Store
+node_modules/
+private/
+*.zip
+*.xlsx
+*.csv
+*.json
+*.tsv
+*.txt
+*.log
+*handoff*.md

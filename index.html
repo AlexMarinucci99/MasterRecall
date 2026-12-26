@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>MasterRecall · Memoria dei progetti</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="shared.js"></script>
+<script defer src="core.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body class="recall">
+<header><div class="bar">
+<div class="brand"><div class="logo"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></div><span>Master<b>Recall</b></span></div>
+<nav id="tabs" aria-label="Sezioni"></nav>
+<div class="actions"><span class="tag">● &nbsp; Locale</span><button id="guide">Guida</button><button class="primary" id="pick">↑ &nbsp;Importa</button></div>
+</div></header>
+<main id="root"></main>
+<footer class="row"><span>MasterRecall &nbsp; / &nbsp; v0.1.0 &nbsp; · &nbsp; MIT</span><span>Nessun dato inviato a servizi esterni</span></footer>
+<input hidden id="files" type="file">
+<dialog id="box"></dialog>
+<div id="notice" role="status" hidden></div>
+</body></html>
