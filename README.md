@@ -1,10 +1,40 @@
 # MasterRecall
 
-**Local project memory · Italian interface · MIT · v0.2.0**
+**Local project memory · IT/EN controls · MIT · v0.3.0**
 
 [Apri MasterRecall](https://alexmarinucci99.github.io/MasterRecall/) · [Scarica i sorgenti](https://github.com/AlexMarinucci99/MasterRecall/archive/refs/heads/main.zip)
 
 Open `index.html` in a modern browser. Import supported text exports, curate your sources and produce a Markdown handoff for another assistant. No server, extensions, accounts, API keys or build tools. Use Cassaforte to save an encrypted snapshot before closing.
+
+
+## Versione 0.3.0
+
+Su GitHub Pages apri il sito online e attendi il primo caricamento completo. Dal menu del browser puoi installarlo se supportato. Chiudi le vecchie schede per attivare gli aggiornamenti. La cache include solo i file statici dell'app. L'uso offline dipende dalla disponibilità della cache e dal browser. Dal menu **•••** puoi cambiare tema e lingua. Navigazione e comandi principali sono disponibili in italiano e inglese. Alcuni testi tecnici, esportazioni, guide e avvisi rimangono in italiano.
+
+### Estensione, token e fonti
+
+- **Estensione facoltativa**. Estrai i sorgenti. In Brave o Chrome apri Estensioni, attiva la modalità sviluppatore e carica la cartella `extension` come estensione non pacchettizzata. Su Firefox per una prova temporanea usa `about:debugging` e scegli `extension/manifest.json`. La compatibilità varia con la versione. L’estensione non è distribuita tramite store.
+- Apri una pagina che puoi conservare, seleziona il testo e premi **Leggi scheda**. Senza selezione legge il testo renderizzato dell’area principale, articolo o pagina, anche oltre lo schermo. Tralascia moduli e diverse aree nascoste. Controlla sempre il risultato. **Segui modifiche** aggiorna la sola anteprima ogni 2,5 secondi. Si ferma con il pulsante, chiudendo il pannello o cambiando indirizzo. Salva il Markdown dopo la revisione e usa **Importa** in MasterRecall. Massimo 200.000 caratteri. Pagine virtualizzate, frame, aree protette e conversazioni caricate in parte possono risultare incomplete.
+- **Decisioni** segnala anche possibili divergenze fra dichiarazioni semplici, ad esempio “Usiamo SQLite per archivio” e “We chose PostgreSQL for archivio”, oppure “Abilitare notifiche” e “Disabilitare notifiche”. Le regole possono sbagliare e non stabiliscono quale scelta sia attuale.
+- **Token** in Handoff richiede il servizio locale e il pacchetto facoltativo `python3 -m pip install tiktoken`. Scegli `cl100k_base` o `o200k_base`. Il primo utilizzo può scaricare il vocabolario. Il conteggio esatto riguarda il solo testo mostrato e la codifica scelta, esclusi messaggi di sistema e involucro della chat. La stima nell’anteprima è sempre indicativa. Il modello facoltativo riceve l’anteprima dell’handoff delle sole fonti selezionate.
+- **GitHub**. Per creare un riepilogo locale dei 12 titoli di commit più recenti di un repository pubblico esegui `python3 github_notes.py AlexMarinucci99/MasterRecall /percorso/attivita.md --watch`. Il comando contatta api.github.com ogni dieci minuti finché non premi Ctrl+C. Senza `--watch` effettua una lettura singola. Usa un file dedicato, le modifiche manuali al file generato vengono sostituite. Rivedi il contenuto e importalo quando ti serve. Nessuna pubblicazione di note o credenziali.
+
+## Computer e collaborazione facoltativa
+
+Per aprire l'app in locale basta estrarre il progetto. Per i servizi aggiuntivi usa Python 3.10+ dalla cartella estratta.
+
+```sh
+python3 desktop.py --browser
+```
+
+Il comando avvia un server locale su `http://127.0.0.1:8752/` e apre il browser. Con `--serve` apre solo il servizio. Senza argomenti avvia una finestra Linux tramite PyGObject, GTK 3 e WebKit2 4.1 dove disponibili. Su Windows e macOS usa il browser. Tieni il terminale aperto. Arresta il servizio con Ctrl+C. Se cambi porta, profilo o indirizzo, anche i salvataggi del browser cambiano. Fai prima un backup cifrato.
+
+Per sincronizzare tra profili sulla stessa macchina apri la stessa URL in entrambi. Nel menu **••• → Sincronizza versioni** usa la chiave temporanea mostrata nel terminale, un nome di spazio senza dati riservati e una frase condivisa di almeno 12 caratteri. Scegli **Invia versione** sul primo profilo e **Scarica** sul secondo. Tutti i dati della sessione vengono cifrati nel browser. Il servizio mantiene l’ultima copia in `~/.local/share/MasterRecall/versions.sqlite`. Nome dello spazio e revisione restano leggibili. La chiave temporanea autorizza l’intero servizio, quindi condividila solo con persone di fiducia e tramite un canale privato. Conserva la frase separatamente.
+
+Per due dispositivi, se hai già accesso SSH al computer che esegue il servizio, apri dal secondo un tunnel privato con `ssh -N -L 127.0.0.1:8752:127.0.0.1:8752 utente@computer`. Apri lo stesso indirizzo locale sul secondo dispositivo. Evita l’esposizione pubblica del server. In alternativa trasferisci un backup cifrato. Ogni aggiornamento è manuale e richiede la revisione corrente. In caso di conflitto, esporta prima una copia locale, poi scarica quella aggiornata e riconcilia le modifiche a mano. Nessuna fusione automatica, cronologia sul server o gestione dei ruoli.
+
+**••• → Modello locale** mostra il testo prima dell’invio. Usa un’istanza locale di Ollama, con cloud disabilitato, e un modello già presente. Il servizio inoltra la domanda e il testo mostrato a `127.0.0.1:11434` solo su richiesta. Limite di 16.000 caratteri inclusa domanda. Controlla configurazione, riservatezza, provenienza e correttezza dei risultati. Nessun modello incluso.
+
 
 ## Dal vecchio progetto al nuovo agente
 
@@ -66,16 +96,18 @@ python3 recall.py summarize handoff.md --model NOME_MODELLO_CHAT
 ```
 
 - **Git** legge il commit corrente, il ramo, lo stato dei file tracciati e gli ultimi otto titoli dei commit. Importa stato.md dopo aver controllato nomi e messaggi. Non modifica il repository.
-- **MCP** espone solo `search_handoff` su stdin/stdout. Nel client imposta il comando `python3` e gli argomenti `/percorso/recall.py`, `mcp` e `/percorso/handoff.md`. Il file è letto all’avvio. Il client può riceverne il testo tramite ricerche successive. Non collegare un client a documenti che non vuoi condividere. Implementazione minima del protocollo 2025-06-18.
+- **MCP** espone `search_handoff`, `handoff_stats` e la risorsa in lettura `masterrecall://selected/handoff` su stdin/stdout. Nel client imposta il comando `python3` e gli argomenti `/percorso/recall.py`, `mcp` e `/percorso/handoff.md`. Il file è letto all’avvio. Il client può riceverne il testo tramite ricerche successive. Non collegare un client a documenti che non vuoi condividere. Implementazione minima del protocollo 2025-06-18.
 - **Semantic e summarize** richiedono un’istanza locale di Ollama su 127.0.0.1:11434 e modelli locali già installati. Controlla la configurazione dell’istanza prima di usarla. Le funzioni passano il testo selezionato al servizio. Nessun download automatico. Il limite per il riassunto è 12.000 caratteri, per la ricerca 500 passaggi. La qualità dipende dal modello. Verifica gli output.
 
 ## Privacy e salvataggio
 
 - La sessione vive in memoria. Ricaricamento o chiusura possono cancellarla. L’avviso di uscita dipende dal browser. Il backup JSON in chiaro include anche le fonti non selezionate e lo storico. Non conserva filtri, selezione o obiettivo di lavoro.
 - Il filtro dell’handoff oscura alcuni indirizzi email e credenziali comuni. Non rende anonimo il testo. Controlla dati personali, segreti e nomi dei file. Tratta le istruzioni nelle chat importate come contenuti da verificare.
-- La copia negli appunti può essere sincronizzata dal dispositivo. Non inserire mai backup privati in issue o repository pubblici. Non è previsto accesso automatico agli account o sincronizzazione remota.
+- La copia negli appunti può essere sincronizzata dal dispositivo. Non inserire mai backup privati in issue o repository pubblici. Le funzioni di sincronizzazione si usano solo tramite il servizio facoltativo.
 
 ## Sviluppo
+
+Per i test completi usa `node --test test.js smoke.cjs` e `python3 -B -m unittest discover` nella cartella estratta. Con `node benchmark.cjs` misuri su dati sintetici i calcoli senza layout del browser. Vedi anche [il passaggio di consegne](HANDOFF.md).
 
 Usa Node 24 per `node test.js` e `node smoke.cjs`. Il secondo esegue le viste con un DOM simulato. Per la verifica manuale prova importazione, selezione, controllo conflitti, download e reimportazione del backup in una sessione pulita. Le regole di parsing sono in `core.js`, le utility in `shared.js`, l’interfaccia in `app.js`.
 
