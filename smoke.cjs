@@ -110,3 +110,20 @@ test('review content and quotes remain escaped',()=>{
   const view=run('docs=[note("A","Decisione: chiave = <img>","T","A"), note("B","Decisione: chiave = <svg>","T","A")];reviewChoice(conflicts(docs)[0]);$("choices").innerHTML');
   assert.match(view,/&lt;img&gt;/);assert.doesNotMatch(view,/<img>|<svg>/);
 });
+test('cancelling replacement of reviewed demo preserves state and enables another import',async()=>{
+  const run=setup();
+  run('reviewChoice(allConflicts()[0]);$("choices").onchange({target:{value:"1"}});$("decide").onclick();$("pick").onclick();$("issue").isConnected=true;confirm=()=>false');
+  const before=run('JSON.stringify(snapshot())');
+  const upload='$( "files" ).onchange({target:{files:[{name:"sample.md",size:5,text:async()=>"Hello"}]}})';
+  await run(upload);
+  assert.equal(run('JSON.stringify(snapshot())'),before);
+  assert.equal(run('$("choose").disabled'),false);
+  assert.match(run('$("issue").textContent'),/annullata/);
+  run('confirm=()=>true');await run(upload);
+  assert.equal(run('docs[0].text'),'Hello');
+  assert.equal(run('reviews.size'),0);
+});
+test('closing session forgets shared room versions',()=>{
+  const run=setup();
+  assert.equal(run("revisions.set('test',3);resetSession();revisions.size"),0);
+});

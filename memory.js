@@ -65,17 +65,11 @@ const Memory=(()=>{
     }).filter(e=>e.score>0).sort((a,b)=>b.score-a.score).slice(0,8);
   }
   function adapter(raw,file,project){
-    const make=base?.note??note;
+    const make=base?.note??note,visible=base?.messageText??messageText;
     const input=raw.trim().replace(/^\uFEFF/,'');
     if(/\.jsonl$/i.test(file)){
       const records=input.split(/\r?\n/).filter(s=>s.trim()).map(s=>JSON.parse(s));
-      const messages=[];
-      for(const row of records){
-        const m=row.message??row.payload??row;
-        if(!['assistant','human','user','model'].includes(m.role))continue;
-        const text=typeof m.content==='string'?m.content:Array.isArray(m.content)?m.content.map(x=>typeof x==='string'?x:x?.text||'').join('\n'):'';
-        if(text.trim())messages.push('['+m.role+'] '+text);
-      }
+      const messages=records.map(row=>visible(row?.message??row?.payload??row)).filter(Boolean);
       return [make(file,messages.join('\n\n'),file,project)];
     }
     const value=JSON.parse(input);
@@ -83,7 +77,7 @@ const Memory=(()=>{
       return value.filter(x=>x?.title&&x?.products?.includes('Gemini Apps')).map(x=>make(x.title,x.title+'\n'+(x.subtitles??[]).map(t=>t.name??'').join('\n'),file,project,x.time));
     }
     if(Array.isArray(value?.contents)){
-      return [make(value.title||file,value.contents.map(m=>'['+(m.role||'testo')+'] '+(m.parts??[]).map(p=>p.text||'').join(' ')).join('\n'),file,project)];
+      return [make(value.title||file,value.contents.map(m=>visible(m,'testo')).filter(Boolean).join('\n'),file,project)];
     }
     return (base?.parseJSON??parseJSON)(input,file,project);
   }

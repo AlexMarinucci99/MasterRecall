@@ -189,3 +189,28 @@ test('clip stops monitoring if the active tab changes',async()=>{
   assert.equal(f.calls(),1);assert.equal(f.nodes.preview.readOnly,false);
   assert.match(f.nodes.info.textContent,/Pagina cambiata/);
 });
+test('chat formats keep visible text and omit private blocks, tool and hidden records',()=>{
+  const messages=[
+    {role:'system',content:'private'},
+    {role:'assistant',content:'private',recipient:'tool'},
+    {role:'assistant',content:'private',metadata:{is_visually_hidden_from_conversation:true}},
+    {role:'assistant',channel:'analysis',content:'private'},
+    {role:'user',content:[{type:'input_text',text:'Question'}]},
+    {role:'assistant',content:[{type:'thinking',text:'private'},{type:'output_text',text:'Answer'},{type:'tool_result',text:'private'}]}
+  ];
+  const expected='[user] Question\n\n[assistant] Answer';
+  assert.equal(parse({messages})[0].text,expected);
+  assert.equal(M.adapter(messages.map(message=>JSON.stringify({message})).join('\n'),'chat.jsonl','Test')[0].text,expected);
+  const contents=[{role:'system',parts:[{text:'private'}]},{role:'tool',parts:[{text:'private'}]},
+    {role:'model',parts:[{thought:true,text:'private'},{text:'Answer'}]}];
+  assert.equal(M.adapter(JSON.stringify({contents}),'chat.json','Test')[0].text,'[model] Answer');
+  assert.throws(()=>M.adapter(JSON.stringify({contents:contents.slice(0,2)}),'chat.json','Test'));
+});
+test('handoff and browser clip mask common quoted and natural credential forms',()=>{
+  const text='La password è demo-only\n"api_key": "demo-only"\nMy token is demo-only\nKeep this';
+  const f=clipFixture();f.nodes.preview.value=text;f.nodes.mask.onclick();
+  assert.equal(f.nodes.preview.value,redact(text));
+  assert.doesNotMatch(redact(text),/demo-only/);
+  assert.match(redact(text),/Keep this/);
+  assert.equal(redact('Token disponibili 300'),'Token disponibili 300');
+});

@@ -55,7 +55,7 @@ el('mask').onclick=()=>{
   const text=el('preview').value;
   const masked=text.replace(/[\w.+-]{1,128}@[\w.-]{1,253}\.[a-z]{2,63}/gi,'[email]')
     .replace(/\b(?:sk-[\w-]{12,}|gh[pousr]_[\w-]{10,}|github_pat_[\w-]{10,})/g,'[chiave]')
-    .replace(/\b(?:password|passwd|api[_ -]?key|token|segreto|secret)\s*[:=]\s*[^\r\n]+/gi,'[dato riservato]')
+    .replace(/\b(?:password|passwd|api[_ -]?key|token|segreto|secret)["']?(?:\s*[:=]\s*|[ \t]+(?:è|is)[ \t]+)[^\r\n]+/gi,'[dato riservato]')
     .replace(/\bBearer\s+\S+/gi,'[autorizzazione]');
   el('preview').value=masked;
   el('info').textContent=(masked===text?'Nessun dato riconosciuto. ':'Filtro parziale applicato. ')+'Verifica prima di salvare.';

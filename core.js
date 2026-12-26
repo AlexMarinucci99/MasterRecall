@@ -5,8 +5,19 @@ function note(title,text,source,project,date=''){
   const doc={title:String(title||'Senza titolo').slice(0,200),source:String(source||'Nota').slice(0,160),project:String(project||'Inbox').trim().slice(0,80)||'Inbox',date:String(date||'').slice(0,30),text:text.trim()};
   return doc;
 }
-function parts(a){
-  return (Array.isArray(a)?a:[a]).map(x=>typeof x==='string'?x:typeof x?.text==='string'?x.text:'').filter(Boolean).join('\n');
+// Keep visible text only, across chat exports, Gemini contents and JSONL.
+function messageText(m,defaultRole){
+  const role=m?.author?.role??m?.sender??m?.role??defaultRole;
+  if(!m||!['assistant','human','user','model','testo'].includes(role)||
+    m.metadata?.is_visually_hidden_from_conversation||m.hidden||m.thought||
+    (m.recipient&&m.recipient!=='all')||['analysis','tool'].includes(m.channel))return '';
+  const visible=x=>!x?.thought&&!x?.hidden&&(!x?.type||['text','input_text','output_text'].includes(x.type));
+  if(!visible(m.content)&&!Array.isArray(m.content))return '';
+  if(m.content?.content_type&&!['text','multimodal_text'].includes(m.content.content_type))return '';
+  const content=m.text||m.parts||m.content?.parts||m.content;
+  const text=(Array.isArray(content)?content:[content]).filter(visible)
+    .map(x=>typeof x==='string'?x:typeof x?.text==='string'?x.text:'').filter(Boolean).join('\n');
+  return text.trim()?'['+role+'] '+text:'';
 }
 function parseJSON(raw,source,project){
   const value=JSON.parse(raw);
@@ -33,12 +44,7 @@ function parseJSON(raw,source,project){
       messages=nodes.map(n=>n.message).filter(Boolean);
     }
     if(!Array.isArray(messages))continue;
-    const body=messages.map(m=>{
-      const role=m?.author?.role??m?.sender??m?.role;
-      if(!['assistant','human','user','model'].includes(role)||m.metadata?.is_visually_hidden_from_conversation)return '';
-      const s=parts(m.text||m.content?.parts||m.content);
-      return s?('['+role+'] '+s):'';
-    }).filter(Boolean).join('\n\n');
+    const body=messages.map(m=>messageText(m)).filter(Boolean).join('\n\n');
     const t=c.update_time??c.create_time??c.updated_at??c.created_at;
     const date=new Date(typeof t==='number'?t*1000:t);
     if(body)docs.push(note(c.title??c.name,body,source,project,isNaN(date)?'':date.toISOString().slice(0,10)));
@@ -78,7 +84,7 @@ function signals(text){
 function redact(text){
   return text.replace(/[\w.+-]{1,128}@[\w.-]{1,253}\.[a-z]{2,63}/gi,'[email]')
     .replace(/\b(?:sk-[\w-]{12,}|gh[pousr]_[\w-]{10,}|github_pat_[\w-]{10,})/g,'[chiave]')
-    .replace(/\b(?:password|passwd|api[_ -]?key|token|segreto|secret)\s*[:=]\s*[^\r\n]+/gi,'[dato riservato]')
+    .replace(/\b(?:password|passwd|api[_ -]?key|token|segreto|secret)["']?(?:\s*[:=]\s*|[ \t]+(?:è|is)[ \t]+)[^\r\n]+/gi,'[dato riservato]')
     .replace(/\bBearer\s+\S+/gi,'[autorizzazione]');
 }
 function build(docs,budget,focus,mode='summary',mask=true){
@@ -144,4 +150,4 @@ function demo(){
     note('Materiali per il laboratorio','Creare un prototipo con dati sintetici.\nDa fare: preparare un esempio e tre esercizi.','Appunti.txt','Officina','2026-02-24')
   ];
 }
-if(typeof module!=='undefined')module.exports={note,parseJSON,merge,matches,signals,redact,build,demo,conflicts};
+if(typeof module!=='undefined')module.exports={messageText,note,parseJSON,merge,matches,signals,redact,build,demo,conflicts};

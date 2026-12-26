@@ -26,7 +26,7 @@ function restoreState(state,version){
 }
 function resetSession(){
   $('box').innerHTML='';
-  sessionID++;activeVersion='';dirty=false;reviews.clear();docs=[];conflictCache=null;sample=false;
+  sessionID++;activeVersion='';dirty=false;reviews.clear();revisions.clear();docs=[];conflictCache=null;sample=false;
   selected.clear();project=query=focus='';mask=true;mode='summary';budget=8000;
   graphCenter=null;page=0;limit=40;semantic=false;render();
 }
@@ -378,11 +378,14 @@ $('files').onchange=async e=>{
     const extra=await readFiles(files,$('destination').value);
     if(!status.isConnected||!$('box').open)return;
     const prev=sample?[]:docs,next=merge(prev,extra);
-    if(sample&&reviews.size&&!confirm(L('Sostituire la demo e le sue decisioni?','Replace demo and its decisions?')))return;
-      if(sample){reviews.clear();selected.clear();focus='';mask=true;sample=false;graphCenter=null}
+    if(sample&&reviews.size&&!confirm(L('Sostituire la demo e le sue decisioni?','Replace demo and its decisions?'))){
+      status.textContent=L('Importazione annullata. Puoi scegliere un altro file.','Import cancelled. Choose another file.');return;
+    }
+    if(sample){reviews.clear();selected.clear();focus='';mask=true;sample=false;graphCenter=null}
     dirty=true;docs=next;reviews=Memory.reconcile(docs,reviews);page=0;project=query='';limit=40;$('box').close();render();
     tell((next.length-prev.length)+' fonti aggiunte · '+(prev.length+extra.length-next.length)+' duplicati ignorati');
-  }catch(err){status.textContent='Importazione annullata. '+err.message;btn.disabled=false}
+  }catch(err){status.textContent='Importazione annullata. '+err.message}
+  finally{btn.disabled=false}
 };
 $('guide').onclick=()=>modal('Usare MasterRecall',`<h3>1 · Raccogli</h3><p>Per salvare una pagina come Markdown puoi usare l’estensione opzionale nella cartella extension del progetto. Importa testi, conversazioni o un backup. Nei JSON ChatGPT si segue il ramo attivo se presente. Allegati, immagini, messaggi di sistema e strumenti non vengono importati.</p>
 <h3>2 · Verifica</h3><p>In Decisioni e attività scegli Confronta per leggere le alternative e indicare la scelta valida. Puoi riaprirla in qualsiasi momento. Includi la fonte scelta nell’handoff e salva la revisione in Cassaforte. Apri il titolo di una fonte per leggerla, modificarla o spostarla in un altro progetto.</p>
