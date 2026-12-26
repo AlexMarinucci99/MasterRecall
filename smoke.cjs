@@ -20,7 +20,7 @@ function setup(){
   const document={getElementById:id=>nodes.get(id),querySelectorAll:()=>[]};
   const ctx=vm.createContext({document,scrollTo(){},confirm(){return true},setTimeout(){},clearTimeout(){}});
   const run=s=>vm.runInContext(s,ctx);
-  for(const [,path] of read('index.html').matchAll(/script defer src="(.+?)"/g))run(read(path));
+  for(const [,path] of read('index.html').matchAll(/script defer src="(.+?)"/g))run(read(path.split('?')[0]));
   return run;
 }
 test('navigation, demo and help',()=>{
@@ -53,4 +53,13 @@ test('version restore preserves selection and excludes unselected sources',()=>{
   assert.equal(run("page=2;render();$('preview').value.includes('Officina')"),false);
   assert.throws(()=>run("restoreState({...state,selection:[100]},'bad')"));
   assert.equal(run("docs.length"),4);
+});
+
+test('all scripts and styles match the displayed release',()=>{
+  const html=read('index.html');
+  const version=html.match(/v(\d+\.\d+\.\d+) /)[1];
+  for(const [,asset] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
+    assert.equal(asset.split('?v=')[1],version);
+    assert.ok(read(asset.split('?')[0]).length);
+  }
 });
