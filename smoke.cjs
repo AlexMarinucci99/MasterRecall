@@ -94,3 +94,19 @@ test('offline cache serves versioned assets and avoids user data, API and neighb
   assert.equal(await check(scope+'notes.json','cors'),undefined);
   assert.equal(await check('https://example.org/other/','navigate'),undefined);
 });
+test('review, restore, reopen and inspect a filtered conflict',()=>{
+  const run=setup();
+  assert.match(run('page=1;query="solo minuti";render();$("results").innerHTML'),/Confronta/);
+  run('reviewChoice(allConflicts()[0]);$("choices").onchange({target:{value:"1"}});$("why").value="Controllato";$("decide").onclick()');
+  assert.match(run('modelContext()'),/Controllato/);
+  run('const preserved=JSON.parse(JSON.stringify(snapshot()));resetSession();restoreState(preserved,"v1");page=1;render()');
+  assert.equal(run('reviews.size'),1);
+  run('reviewChoice(allConflicts()[0]);$("reopen").onclick()');
+  assert.doesNotMatch(run('modelContext()'),/Controllato/);
+  assert.equal(run('reviewedContext().unresolved'),1);
+});
+test('review content and quotes remain escaped',()=>{
+  const run=setup();
+  const view=run('docs=[note("A","Decisione: chiave = <img>","T","A"), note("B","Decisione: chiave = <svg>","T","A")];reviewChoice(conflicts(docs)[0]);$("choices").innerHTML');
+  assert.match(view,/&lt;img&gt;/);assert.doesNotMatch(view,/<img>|<svg>/);
+});

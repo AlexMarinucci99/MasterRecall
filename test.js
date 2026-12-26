@@ -115,3 +115,77 @@ test('capture extension has no background pages or persistent host access',()=>{
 test('related concepts map English city to Italian accented words',()=>{
   assert.equal(require('./memory').rank([note('T','Città','text','Lab')],'city').length,1);
 });
+const Review=require('./memory');
+test('decision review preserves sources, provenance and character limits',()=>{
+  const docs=demo(),before=JSON.stringify(docs),[g]=conflicts(docs);
+  const reviews=new Map([[g.id,Review.decide(g,0,'Meeting note')]]);
+  for(const mode of ['full','summary','goal']){
+    const result=Review.reviewed(docs,2000,'map',mode,true,reviews);
+    assert.ok(result.text.length<=2000);assert.equal(result.confirmed,1);
+    assert.equal(result.unresolved,0);assert.match(result.text,/Meeting note/);
+    assert.match(result.text,/riga 2/);assert.match(result.text,/Distanze = minuti e metri/);
+  }
+  assert.equal(JSON.stringify(docs),before);
+});
+test('unselected source cannot leak its rationale or confirmation',()=>{
+  const docs=demo(),[g]=conflicts(docs);
+  const reviews=new Map([[g.id,Review.decide(g,0,'DO NOT EXPORT')]]);
+  const result=Review.reviewed([docs[1]],8000,'','full',false,reviews);
+  assert.equal(result.confirmed,0);assert.doesNotMatch(result.text,/DO NOT EXPORT|minuti e metri/);
+});
+test('review storage checks exact source and prevents forged choices',()=>{
+  const docs=demo(),[g]=conflicts(docs),reviews=new Map([[g.id,Review.decide(g,1,'OK')]]);
+  const saved=Review.storeReviews(reviews,new Map(docs.map((d,i)=>[d,i])));
+  assert.equal(Review.loadReviews(docs,saved).get(g.id).doc,docs[1]);
+  assert.throws(()=>Review.loadReviews(docs,[{...saved[0],index:0}]));
+  assert.throws(()=>Review.loadReviews(docs,[{...saved[0],choice:'invented'}]));
+  assert.equal(Review.loadReviews(docs).size,0);
+});
+test('new alternative reopens a review, unrelated project changes do not',()=>{
+  const docs=demo(),[g]=conflicts(docs);
+  const reviews=new Map([[g.id,Review.decide(g,1)]]);
+  const other=p=>note('New','Decisione: Distanze = ore','New',p);
+  assert.equal(Review.reconcile([...docs,other('Other')],reviews).size,1);
+  assert.equal(Review.reconcile([...docs,other('Atlante')],reviews).size,0);
+  assert.equal(Review.reconcile([docs[0]],reviews).size,0);
+});
+test('redaction is applied to review keys and values together, and rationale',()=>{
+  const docs=['synthetic1','synthetic2'].map(x=>note('Source','Decisione: password = '+x,'Text','A'));
+  const [g]=conflicts(docs),reviews=new Map([[g.id,Review.decide(g,0,'user@example.org')]]);
+  const r=Review.reviewed(docs,8000,'','summary',true,reviews);
+  assert.doesNotMatch(r.text,/synthetic|user@example/);
+});
+test('long reviews are skipped as whole entries with a count',()=>{
+  const docs=['x','y'].map(x=>note('A'.repeat(200),'Decisione: size = '+x.repeat(300),'text','A'));
+  const [g]=conflicts(docs),reviews=new Map([[g.id,Review.decide(g,0,'F'.repeat(300))]]);
+  const r=Review.reviewed(docs,2000,'','summary',true,reviews);
+  assert.equal(r.omittedReviews,1);assert.equal(r.confirmed,0);
+  assert.ok(r.text.length<=2000);assert.doesNotMatch(r.text,/FFF/);
+});
+function clipFixture(){
+  const nodes=Object.fromEntries(['watch','info','preview','read','save','mask'].map(id=>[id,{value:''}]));
+  const tab={id:1,url:'https://example.org/article'};
+  let tick,calls=0;
+  const chrome={tabs:{query:async()=>[{...tab}]},scripting:{executeScript:async()=>{calls++;return [{result:'Test name@example.org\npassword: demo'}]}}};
+  const ctx=require('node:vm').createContext({document:{getElementById:id=>nodes[id]},chrome,
+    window:{addEventListener(){}},setInterval(f){tick=f;return 1},clearInterval(){tick=null}});
+  require('node:vm').runInContext(require('node:fs').readFileSync(__dirname+'/extension/popup.js','utf8'),ctx);
+  return {nodes,tab,ctx,advance:()=>tick?.(),calls:()=>calls};
+}
+test('clip only reads on demand and masks common data locally',async()=>{
+  const f=clipFixture();
+  assert.equal(f.calls(),0);
+  f.nodes.read.onclick();await new Promise(setImmediate);
+  assert.match(f.nodes.preview.value,/@example/);
+  f.nodes.mask.onclick();
+  assert.doesNotMatch(f.nodes.preview.value,/@example|demo/);
+  assert.equal(f.calls(),1);
+});
+test('clip stops monitoring if the active tab changes',async()=>{
+  const f=clipFixture();f.nodes.watch.onclick();await new Promise(setImmediate);
+  assert.ok(f.nodes.save.disabled);assert.ok(f.nodes.preview.readOnly);
+  f.tab.id=4;
+  await f.advance();
+  assert.equal(f.calls(),1);assert.equal(f.nodes.preview.readOnly,false);
+  assert.match(f.nodes.info.textContent,/Pagina cambiata/);
+});

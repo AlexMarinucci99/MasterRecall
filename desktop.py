@@ -20,13 +20,24 @@ STATIC.update({'index.html', 'sw.js', 'icon-192.png', 'icon-512.png'})
 MAX = 129_000_000
 
 
-def revision(path, room, packet=None, base=None):
+def revision(path, room, packet=None, base=None, *, keep=False, history=False, version=None):
     if not isinstance(room, str) or not re.fullmatch(r'[\w -]{1,64}', room):
         raise ValueError
     db=sqlite3.connect(path,timeout=10)
     try:
         db.execute("CREATE TABLE IF NOT EXISTS rooms(name TEXT PRIMARY KEY, rev INTEGER, packet TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS archive(name TEXT, rev INTEGER, saved TEXT, packet TEXT, PRIMARY KEY(name,rev))")
         db.execute("BEGIN IMMEDIATE")
+        if history:
+            rows=db.execute("SELECT rev,saved FROM archive WHERE name=? ORDER BY rev DESC LIMIT 5",(room,))
+            return {'versions':[{'rev':r,'saved':t} for r,t in rows]}
+        if version is not None:
+            if type(version) is not int or version<1:
+                raise ValueError
+            row=db.execute("SELECT packet FROM archive WHERE name=? AND rev=?",(room,version)).fetchone()
+            if not row:
+                raise LookupError
+            return {'rev':version,'packet':json.loads(row[0])}
         row = db.execute("SELECT rev, packet FROM rooms WHERE name=?", (room,)).fetchone()
         rev = row[0] if row else 0
         if packet is None:
@@ -36,6 +47,11 @@ def revision(path, room, packet=None, base=None):
         if type(base) is not int or base != rev:
             raise FileExistsError
         db.execute("INSERT OR REPLACE INTO rooms VALUES(?,?,?)", (room, rev+1, json.dumps(packet)))
+        if type(keep) is not bool:
+            raise ValueError
+        if keep:
+            db.execute("INSERT INTO archive SELECT name,rev,datetime('now'),packet FROM rooms WHERE name=?",(room,))
+            db.execute("DELETE FROM archive WHERE name=? AND rev NOT IN (SELECT rev FROM archive WHERE name=? ORDER BY rev DESC LIMIT 5)",(room,room))
         db.commit()
         return dict(rev=rev+1)
     finally:
@@ -51,8 +67,27 @@ def tokens(text, encoding):
     return {'count':len(tiktoken.get_encoding(encoding).encode_ordinary(text))}
 
 
+def installed_models():
+    conn=http.client.HTTPConnection('127.0.0.1',11434,timeout=8)
+    try:
+        conn.request('GET','/api/tags')
+        r=conn.getresponse()
+        if r.status!=200:
+            raise OSError
+        names=[]
+        for row in json.loads(r.read(2_000_000)).get('models',[]):
+            name=row.get('name','')
+            if re.fullmatch(r'[\w./:-]{1,100}',name) and 'cloud' not in name.lower() and not row.get('remote_host') and not row.get('remote_model'):
+                names.append(name)
+        return sorted(set(names))
+    finally:
+        conn.close()
+
+
 def generate(model, prompt):
     if not re.fullmatch(r'[\w./:-]{1,100}',model) or 'cloud' in model.lower() or not 1<=len(prompt)<=16000:
+        raise ValueError
+    if model not in installed_models():
         raise ValueError
     conn=http.client.HTTPConnection('127.0.0.1',11434,timeout=120)
     try:
@@ -105,9 +140,13 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/push':
                 if not d['packet']:
                     raise ValueError
-                result=revision(self.server.db,d['room'],d['packet'],d['base'])
+                result=revision(self.server.db,d['room'],d['packet'],d['base'],keep=d.get('keep',False))
             elif self.path=='/api/pull':
-                result=revision(self.server.db,d['room'])
+                result=revision(self.server.db,d['room'],version=d.get('version'))
+            elif self.path=='/api/history':
+                result=revision(self.server.db,d['room'],history=True)
+            elif self.path=='/api/models':
+                result={'models':installed_models()}
             elif self.path=='/api/model':
                 result=generate(d['model'],d['prompt'])
             elif self.path=='/api/tokens' and APP=='MasterRecall':
@@ -115,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 return self.send(404,{})
             self.send(200,result)
+        except LookupError as exc:
+            self.send(400 if isinstance(exc,KeyError) else 404,{'error':'Versione non disponibile'})
         except FileExistsError:
             self.send(409,{'error':'Conflict · scarica prima la versione corrente'})
         except (ImportError, OSError, sqlite3.Error, http.client.HTTPException):

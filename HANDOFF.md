@@ -1,4 +1,4 @@
-# MasterRecall · 0.3.1 · Passaggio tecnico
+# MasterRecall · 0.4.0 · Passaggio tecnico
 
 Applicazione statica senza build, pubblicata dalla radice di main. Licenza MIT. Sorgenti e soli esempi sintetici. Il README descrive installazione, formato e limiti.
 
@@ -9,6 +9,10 @@ Applicazione statica senza build, pubblicata dalla radice di main. Licenza MIT. 
 `memory.js` gestisce ricerca per sinonimi, copertura e grafo. `core.js` importa dati e segnala divergenze nel singolo progetto. `recall.py` espone a MCP solo il documento selezionato. `github_notes.py` legge titoli pubblici. `extension/` contiene una cattura facoltativa su richiesta. Il modello riceve solo l’anteprima dell’handoff, la sincronizzazione include la sessione completa.
 
 Verifica su esportazioni autorizzate con rami multipli e schemi nuovi. Prima di un rilascio sugli store prova i browser di destinazione con profili separati e controlla i permessi. La ricerca web è lessicale con sinonimi. Gli embedding richiedono il comando Python dedicato.
+
+Le revisioni in `memory.js` collegano le alternative alla fonte e alla riga. `snapshot` le serializza come indici, `restoreState` verifica la coerenza prima di modificare la sessione. I vecchi salvataggi senza revisioni restano leggibili. Mantieni separati backup JSON e archivio cifrato. La suite GitHub prova anche i due vocabolari tiktoken su testo sintetico.
+
+Le due app condividono lo stesso codice base del servizio locale. Lo storico è disabilitato per ogni nuovo invio salvo scelta esplicita. Il servizio aggiunge la tabella `archive` alla prima richiesta. Le copie precedenti restano leggibili fino alla rotazione. Testare un database della versione 0.3.1 prima di cambiare schema.
 
 ## Controlli di rilascio
 

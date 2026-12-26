@@ -1,20 +1,20 @@
 'use strict';
 const prefix='MasterRecall:'+self.registration.scope+':';
-const cacheName=prefix+'0.3.1';
+const cacheName=prefix+'0.4.0';
 const files=[
   "index.html",
-  "icon-512.png?v=0.3.1",
-  "manifest.webmanifest?v=0.3.1",
-  "icon-192.png?v=0.3.1",
-  "icon.svg?v=0.3.1",
-  "style.css?v=0.3.1",
-  "shared.js?v=0.3.1",
-  "core.js?v=0.3.1",
-  "memory.js?v=0.3.1",
-  "vault.js?v=0.3.1",
-  "platform.js?v=0.3.1",
-  "language.js?v=0.3.1",
-  "app.js?v=0.3.1"
+  "icon-512.png?v=0.4.0",
+  "manifest.webmanifest?v=0.4.0",
+  "icon-192.png?v=0.4.0",
+  "icon.svg?v=0.4.0",
+  "style.css?v=0.4.0",
+  "shared.js?v=0.4.0",
+  "core.js?v=0.4.0",
+  "memory.js?v=0.4.0",
+  "vault.js?v=0.4.0",
+  "platform.js?v=0.4.0",
+  "language.js?v=0.4.0",
+  "app.js?v=0.4.0"
 ];
 const path=name=>new URL(name,self.registration.scope).href;
 const urls=new Set(files.map(path));

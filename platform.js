@@ -85,12 +85,18 @@ function servicePane(kind){
     `<label>${L('Testo da elaborare · controlla prima di inviare','Review before sending')}<textarea id="evidence" rows="7" readonly>${esc(modelContext())}</textarea></label>
     ${count?'<p>tiktoken · cl100k_base / o200k_base · '+L('Solo testo. Il primo uso può scaricare il vocabolario.','Text only. First use may download vocabulary.')+'</p><select id="encoding"><option>cl100k_base</option><option>o200k_base</option></select>':
       `<p>Ollama · 127.0.0.1:11434 · ${L('Usa un modello installato e disattiva il cloud. Massimo 16.000 caratteri inclusa domanda. Verifica le risposte.','Use an installed model with cloud disabled. Limit 16,000 characters including question. Verify responses.')}</p>
-      <label>${L('Nome modello','Model name')}<input id="modelName"></label><label>${L('Domanda','Question')}<input id="question"></label>`}
+      <label>${L('Nome modello','Model name')}<select id="modelName"></select></label><button id="findModels">${L('Cerca modelli installati','Find installed models')}</button><label>${L('Domanda','Question')}<input id="question"></label>`}
     <button class="primary" id="submit">${L('Elabora in locale','Process locally')}</button>`:
-    `<p>${L('Invia l’intera sessione cifrata al servizio locale. Una copia per spazio. Scarica prima di modificare una copia esistente. Conserva un backup.','Send the entire encrypted session to the local service. One copy per room. Pull before editing an existing copy. Keep a backup.')}</p>
+    `<p>${L('Invia l’intera sessione cifrata al servizio locale. Storico facoltativo. Scarica prima di modificare una copia esistente. Conserva un backup.','Send the entire encrypted session to the local service. Optional history. Pull before editing an existing copy. Keep a backup.')}</p>
     <label>${L('Spazio condiviso','Room')}<input id="room" value="team" maxlength="64"></label>
     <label>${L('Frase condivisa · minimo 12 caratteri','Shared passphrase · 12 characters minimum')}<input type="password" autocomplete="off" id="syncKey"></label>
-    <div class="actions"><button id="pull">${L('Scarica','Pull')}</button><button id="push" class="primary">${L('Invia versione','Push version')}</button></div>`}
+    <label class="actions"><input id="keepRevision" type="checkbox">${L('Archivia anche questa versione nello storico condiviso (ultime 5)','Keep this version in shared history (last 5 saved)')}</label>
+    <div class="actions"><button id="pull">${L('Scarica ultima','Pull latest')}</button><button id="push" class="primary">${L('Invia versione','Push version')}</button></div>
+    <details><summary>${L('Storico condiviso','Shared history')}</summary>
+      <p>${L('Il ripristino cambia solo la sessione locale. Per pubblicare un aggiornamento, scarica prima la versione corrente e conserva una copia delle modifiche.','Restoring affects only the local session. To publish an update, pull the current version first and keep a copy of your edits.')}</p>
+      <button id="history">${L('Cerca versioni','Find versions')}</button>
+      <div id="historyList" class="actions"></div>
+    </details>`}
     <pre role="status" id="response"></pre>`);
   const output=$('response');
   const api=async(endpoint,payload)=>{
@@ -101,9 +107,21 @@ function servicePane(kind){
     output.textContent='…';
     const buttons=[...$('box').querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
     try{output.textContent=await fn()}catch(err){output.textContent=err.message}
-    finally{buttons.forEach(b=>b.disabled=false)}
+    finally{
+      buttons.forEach(b=>b.disabled=false);
+      if(output.isConnected&&kind&&!count)$('submit').disabled=!$('modelName').value;
+    }
   };
   if(kind){
+    if(!count){
+      $('submit').disabled=true;
+      $('findModels').onclick=action(async()=>{
+        const result=await api('models',{});
+        if(!output.isConnected)return '—';
+        $('modelName').innerHTML=options(result.models,result.models[0]);
+        return result.models.length?L('Scegli un modello','Choose a model'):L('Nessun modello locale trovato','No local model found');
+      });
+    }
     $('submit').onclick=action(async()=>{
       const text=$('evidence').value;
       if(count)return (await api('tokens',{text,encoding:$('encoding').value})).count+' token';
@@ -113,17 +131,48 @@ function servicePane(kind){
     });
     return;
   }
-  $('push').onclick=action(async()=>{
-    const room=$('room').value.trim(),base=revisions.get(room)||0;
-    const packet=await Vault.seal(snapshot(),$('syncKey').value);
-    const r=await api('push',{room,base,packet});revisions.set(room,r.rev);return 'OK · v'+r.rev;
-  });
-  $('pull').onclick=action(async()=>{
-    const room=$('room').value.trim(),p=$('syncKey').value;
-    const r=await api('pull',{room});
+  const roomName=()=>$('room').value.trim();
+  const restore=async(r,p)=>{
     if(!r.packet)return L('Spazio vuoto','Empty room');
     const data=await Vault.unseal(r.packet,p);
-    if(!output.isConnected||!$('box').open||!restoreState(data,'sync '+r.rev))return '—';
-    revisions.set(room,r.rev);$('box').close();render();tell('OK · v'+r.rev);return 'OK';
+    if(!output.isConnected||!$('box').open||!restoreState(data,'sync '+r.rev))return false;
+    $('box').close();render();tell('OK · v'+r.rev);return true;
+  };
+  $('room').oninput=()=>{$('historyList').replaceChildren();output.textContent=''};
+  $('push').onclick=action(async()=>{
+    const room=roomName(),base=revisions.get(room)||0,keep=$('keepRevision').checked;
+    if(base&&!confirm(L('Aggiornare lo spazio condiviso dalla versione ','Update shared room from version ')+base+'?'))return '—';
+    const packet=await Vault.seal(snapshot(),$('syncKey').value);
+    if(!output.isConnected||room!==roomName())return '—';
+    const r=await api('push',{room,base,packet,keep});revisions.set(room,r.rev);
+    if(output.isConnected){$('keepRevision').checked=false;$('historyList').replaceChildren()}
+    return 'OK · v'+r.rev;
+  });
+  $('pull').onclick=action(async()=>{
+    const room=roomName(),p=$('syncKey').value;
+    const r=await api('pull',{room});
+    if(!output.isConnected||room!==roomName())return '—';
+    const result=await restore(r,p);
+    if(result===true)revisions.set(room,r.rev);
+    return result===true?'OK':result||'—';
+  });
+  $('history').onclick=action(async()=>{
+    const room=roomName(),result=await api('history',{room});
+    if(!output.isConnected||room!==roomName())return '—';
+    const list=$('historyList');list.replaceChildren();
+    for(const entry of result.versions){
+      const b=document.createElement('button');
+      b.textContent='v'+entry.rev+' · '+entry.saved+' UTC';
+      b.onclick=action(async()=>{
+        if(room!==roomName())return '—';
+        const p=$('syncKey').value,r=await api('pull',{room,version:entry.rev});
+        if(!output.isConnected||room!==roomName())return '—';
+        const ok=await restore(r,p);
+        // Reading an old snapshot must never silently grant a lease on a newer one.
+        return ok===true?'OK':ok||'—';
+      });
+      list.append(b);
+    }
+    return result.versions.length?L('Ripristina una copia','Restore a copy'):L('Nessuna versione archiviata','No archived versions');
   });
 }

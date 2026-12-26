@@ -120,6 +120,63 @@ const Memory=(()=>{
     out.partial=out.included;
     return out;
   }
-  return {rank,related,adapter,coverage,prepare,tokens};
+  // Reviews point to the exact source and line. A new alternative, an edited
+  // source or a deleted choice requires a fresh review.
+  const signature=g=>JSON.stringify([...g.choices.keys()].sort());
+  function decide(g,index,why=''){
+    const entry=g.evidence[index];
+    if(!entry||typeof why!=='string'||why.length>300)throw Error('Scelta non valida');
+    return {key:g.key,id:g.id,signature:signature(g),...entry,why:why.trim()};
+  }
+  function valid(g,r){
+    return !!r&&r.id===g.id&&r.signature===signature(g)&&
+      g.evidence.some(x=>x.doc===r.doc&&x.line===r.line&&x.choice===r.choice);
+  }
+  function reconcile(docs,reviews){
+    const out=new Map();
+    if(reviews.size)for(const g of (base?.conflicts??conflicts)(docs)){
+      const r=reviews.get(g.id);
+      if(valid(g,r))out.set(g.id,r);
+    }
+    return out;
+  }
+  function storeReviews(reviews,ids){
+    return [...reviews.values()].map(({id,signature,choice,doc,line,why})=>({id,signature,choice,index:ids.get(doc),line,why}));
+  }
+  function loadReviews(docs,records=[]){
+    if(!Array.isArray(records)||records.length>1000)throw Error('Revisioni non valide');
+    if(!records.length)return new Map();
+    const groups=new Map((base?.conflicts??conflicts)(docs).map(g=>[g.id,g])),out=new Map();
+    for(const row of records){
+      const g=groups.get(row?.id);
+      if(!g||out.has(row.id)||!Number.isInteger(row.index)||typeof row.why!=='string')throw Error('Revisione non valida');
+      const i=g.evidence.findIndex(x=>x.doc===docs[row.index]&&x.line===row.line&&x.choice===row.choice);
+      if(i<0||row.signature!==signature(g))throw Error('La revisione non corrisponde alle fonti');
+      out.set(g.id,decide(g,i,row.why));
+    }
+    return out;
+  }
+  function reviewed(docs,budget,objective,mode,mask,reviews){
+    const selected=new Set(docs),hide=mask?(base?.redact??redact):s=>s;
+    const relevant=[...reviews.values()].filter(r=>selected.has(r.doc));
+    const active=new Set(relevant.map(r=>r.id));
+    const unresolved=(base?.conflicts??conflicts)(docs).filter(g=>!active.has(g.id)).length;
+    let summary='',included=0;
+    for(const r of relevant){
+      const clean=s=>hide(String(s)).replace(/[\r\n]+/g,' ').replace(/[<>]/g,c=>c==='<'?'&lt;':'&gt;');
+      const entry='- '+clean(r.doc.project)+' · '+clean(r.key+' = '+r.choice)+'\n  '+clean(r.doc.title)+' · riga '+r.line+
+        (r.why?'\n  '+clean(r.why):'')+'\n';
+      const next=(summary||'## Scelte confermate nella revisione\n\n')+entry;
+      if(next.length+1>Math.floor(budget/3))continue;
+      summary=next;included++;
+    }
+    const result=prepare(docs,budget-(summary?summary.length+1:0),objective,mode,mask);
+    if(summary){
+      const i=result.text.indexOf('\n\n',result.text.indexOf('\n\n')+2)+2;
+      result.text=result.text.slice(0,i)+summary+'\n'+result.text.slice(i);
+    }
+    return {...result,unresolved,confirmed:included,omittedReviews:relevant.length-included};
+  }
+  return {decide,reconcile,storeReviews,loadReviews,reviewed,rank,related,adapter,coverage,prepare,tokens};
 })();
 if(typeof module!=='undefined')module.exports=Memory;

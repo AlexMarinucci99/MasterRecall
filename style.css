@@ -171,3 +171,13 @@ button svg{vertical-align:middle}
   nav,.projects{scrollbar-width:none}
   nav::-webkit-scrollbar,.projects::-webkit-scrollbar{display:none}
 }
+.review .row{padding-block:12px;border-bottom:1px solid var(--line)}
+.review .row>div{flex:1}
+.review h3{margin:2px 0}
+.review .choice{display:flex;align-items:flex-start;gap:12px;cursor:pointer;padding:12px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+.review .choice:has(input:checked){border-color:var(--accent)}
+.review .choice input{width:17px;height:17px;min-height:auto;flex:none;margin:3px 0}
+.review .choice span{display:grid;min-width:0;gap:4px;font-weight:400}
+.review .choice b{font-size:15px;color:var(--accent)}
+
+dialog details{margin-top:16px}dialog details p{margin-bottom:12px}dialog label.actions input[type=checkbox]{width:auto}

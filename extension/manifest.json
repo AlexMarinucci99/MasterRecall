@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MasterRecall · Clip",
   "description": "Review visible text from the active tab and save it as Markdown on this device.",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "permissions": ["activeTab", "scripting"],
   "action": {"default_popup": "popup.html", "default_title": "MasterRecall"},
   "content_security_policy": {"extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'"}

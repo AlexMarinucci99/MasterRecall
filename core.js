@@ -111,7 +111,7 @@ function build(docs,budget,focus,mode='summary',mask=true){
 function conflicts(docs){
   const values=new Map();
   for(const d of docs){
-    for(const line of d.text.split('\n')){
+    for(const [lineIndex,line] of d.text.split('\n').entries()){
       const t=line.trim().replace(/^(?:[-*]\s+)?(?:\[(?:user|human|model|assistant)\]\s*)?/i,'');
       if(t.length>500)continue;
       let m=t.match(/^(?:decisione|decision|scelta|choice)\s*:\s*([^=:]{1,80})[=:](.{1,350})$/i);
@@ -126,8 +126,10 @@ function conflicts(docs){
       if(!m||!m[1].trim()||!m[2].trim())continue;
       const label=m[1].trim().replace(/[.!]$/,'');
       const key=JSON.stringify([d.project,normalize(label)]);
-      if(!values.has(key))values.set(key,{project:d.project,key:label,choices:new Map(),seen:new Set()});
+      if(!values.has(key))values.set(key,{id:key,project:d.project,key:label,choices:new Map(),seen:new Set(),evidence:[]});
       const group=values.get(key),choice=m[2].trim().replace(/[.!]$/,'');
+      if(!choice)continue;
+      group.evidence.push({doc:d,choice,line:lineIndex+1,quote:t});
       const norm=normalize(choice).replace(/\s+/g,' ');
       if(!group.seen.has(norm)){group.seen.add(norm);group.choices.set(choice,d.title)}
     }

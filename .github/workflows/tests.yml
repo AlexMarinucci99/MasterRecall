@@ -16,3 +16,12 @@ jobs:
       - run: node --test test.js smoke.cjs
       - run: python3 -B -m unittest discover
       - run: node --check extension/popup.js
+      - name: Check both token encodings on synthetic text
+        run: |
+          python3 -m venv "$RUNNER_TEMP/recall-token"
+          "$RUNNER_TEMP/recall-token/bin/python" -m pip install --only-binary=:all: tiktoken==0.9.0
+          "$RUNNER_TEMP/recall-token/bin/python" -B - <<'PY'
+          from desktop import tokens
+          for name in ('cl100k_base', 'o200k_base'):
+              assert tokens('hello world',name)=={'count':2}
+          PY
