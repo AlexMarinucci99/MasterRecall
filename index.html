@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>MasterRecall · Memoria dei progetti</title>
+<meta name="theme-color" content="#253d91">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script defer src="shared.js"></script>
 <script defer src="core.js"></script>
+<script defer src="memory.js"></script>
+<script defer src="vault.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body class="recall">
@@ -17,7 +21,7 @@
 <div class="actions"><span class="tag">● &nbsp; Locale</span><button id="guide">Guida</button><button class="primary" id="pick">↑ &nbsp;Importa</button></div>
 </div></header>
 <main id="root"></main>
-<footer class="row"><span>MasterRecall &nbsp; / &nbsp; v0.1.0 &nbsp; · &nbsp; MIT</span><span>Nessun dato inviato a servizi esterni</span></footer>
+<footer class="row"><span>MasterRecall &nbsp; / &nbsp; v0.2.0 &nbsp; · &nbsp; MIT</span><span>Nessun dato inviato a servizi esterni</span></footer>
 <input hidden id="files" type="file">
 <dialog id="box"></dialog>
 <div id="notice" role="status" hidden></div>

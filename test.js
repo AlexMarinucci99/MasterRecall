@@ -53,3 +53,44 @@ test('compressed ZIP with native deflate-raw',{skip:parseInt(process.versions.no
   const zip=archive('UEsDBBQAAAAIANSKml1umQqoFgAAABQAAAASAAAAY29udmVyc2F0aW9ucy5qc29ui65WykvMTVWyUnKtSMwtyElVqo0FAFBLAQIUAxQAAAAIANSKml1umQqoFgAAABQAAAASAAAAAAAAAAAAAACAAQAAAABjb252ZXJzYXRpb25zLmpzb25QSwUGAAAAAAEAAQBAAAAARgAAAAAA');
   assert.equal((await unzip(zip,()=>true)).get('conversations.json'),'[{"name":"Example"}]');
 });
+const M=require('./memory'),V=require('./vault');
+if(!globalThis.crypto)globalThis.crypto=require('node:crypto').webcrypto;
+test('seal and restore with Web Crypto, fresh versions, wrong passphrase and tampering',async()=>{
+  const password='Synthetic demo only 123';
+  const state={docs:demo(),selection:[1,3],format:'MasterRecall/session-2'};
+  const a=await V.seal(state,password),b=await V.seal(state,password);
+  assert.notEqual(a.data,b.data);assert.doesNotMatch(JSON.stringify(a),/Atlante/);
+  assert.deepEqual(await V.unseal(a,password),state);
+  await assert.rejects(V.unseal(a,'wrong password'));
+  await assert.rejects(V.unseal({...a,data:(a.data[0]==='x'?'y':'x')+a.data.slice(1)},password));
+  await assert.rejects(V.seal(state,'short'));
+});
+test('explicit storage failure leaves portable copy option',async()=>assert.rejects(V.run('keys')));
+test('Italian and English concept ranking',()=>{
+  const docs=[note('Roadmap','La prossima pubblicazione','x','A'),note('Issue','errore grave','x','B')];
+  assert.equal(M.rank(docs,'deploy')[0].title,'Roadmap');
+  assert.equal(M.rank(docs,'bug')[0].title,'Issue');
+  assert.equal(M.rank(docs,'unrelated').length,0);
+});
+test('map shows connected sources, no self edge',()=>{
+  const docs=demo(),edges=M.related(docs,docs[0]);
+  assert.ok(edges.length>0&&edges.every(e=>e.d!==docs[0]&&e.score>0));
+});
+test('goal-aware excerpts prioritize a relevant late passage and mask sensitive text',()=>{
+  const d=note('Plan','Other text\n'.repeat(100)+'Deploy v2\npassword=example','demo','A');
+  const r=M.prepare([d],2000,'pubblicazione','goal',true);
+  assert.match(r.text,/Deploy v2/);assert.doesNotMatch(r.text,/password=example/);
+  assert.equal(r.partial,1);
+});
+test('audit reveals omitted tasks',()=>{
+  const [a]=demo();
+  assert.ok(M.coverage([a],'',true).missing.length);
+  assert.equal(M.coverage([a],a.text,true).missing.length,0);
+});
+test('Gemini text, Codex and Claude Code JSONL adapters ignore tool records',()=>{
+  const data=[{payload:{role:'user',content:[{text:'My task'}]}},{message:{role:'assistant',content:'Done'}},{role:'tool',content:'private'}];
+  const [a]=M.adapter(data.map(x=>JSON.stringify(x)).join('\n'),'test.jsonl','Example');
+  assert.match(a.text,/My task/);assert.match(a.text,/Done/);assert.doesNotMatch(a.text,/private/);
+  const [b]=M.adapter(JSON.stringify({contents:[{role:'model',parts:[{text:'OK'}]}]}),'example.json','Example');
+  assert.equal(b.text,'[model] OK');
+});

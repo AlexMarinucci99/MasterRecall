@@ -11,3 +11,6 @@ private/
 *.txt
 *.log
 *handoff*.md
+
+__pycache__/
+*.mrv

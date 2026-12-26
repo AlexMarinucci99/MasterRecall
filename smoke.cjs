@@ -25,7 +25,7 @@ function setup(){
 }
 test('navigation, demo and help',()=>{
   const run=setup();
-  for(let page=0;page<(demand?4:3);page++){
+  for(let page=0;page<(demand?4:5);page++){
     const html=run('page='+page+';render();$("root").innerHTML');
     assert.match(html,/<h1>/);assert.doesNotMatch(html,/NaN|undefined|Infinity/);
   }
@@ -47,3 +47,10 @@ test('navigation, demo and help',()=>{
     await run('readFiles([{name:"a.md",size:8,text:async()=>"<script>"}],"test").then(result=>{docs=result;render()})');
     assert.match(run('$("results").innerHTML'),/&lt;script&gt;/);
   });
+test('version restore preserves selection and excludes unselected sources',()=>{
+  const run=setup();
+  assert.equal(run("const state=snapshot();resetSession();restoreState(state,'local');selected.size"),3);
+  assert.equal(run("page=2;render();$('preview').value.includes('Officina')"),false);
+  assert.throws(()=>run("restoreState({...state,selection:[100]},'bad')"));
+  assert.equal(run("docs.length"),4);
+});
